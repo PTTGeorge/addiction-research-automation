@@ -1,0 +1,8 @@
+{
+  "_comment": "Add verified author handles here. Key = full name as it appears in PubMed (e.g. 'Olivier George'). Values are per-platform handles.",
+  "Olivier George": {
+    "x": "@brainaddiction",
+    "bluesky": "@brainaddiction.bsky.social",
+    "linkedin": "Olivier George"
+  }
+}

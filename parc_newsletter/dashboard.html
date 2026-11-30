@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PARC Newsletter Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Work+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#201e1d;--cyan:#0088b0;--deep:#006a8c;--muted:#6b6663;--panel:#f6f6f6;--line:#e3e0de;--red:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14.5px/1.5 'Work Sans',Helvetica,Arial,sans-serif}
+header{border-bottom:3px solid var(--cyan);padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;background:#fff;z-index:5}
+header h1{font:400 26px 'DM Serif Display',Georgia,serif;margin:0}
+header .issue{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+header .actions{margin-left:auto;display:flex;gap:10px;align-items:center}
+#status{font-size:13px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(380px,1fr) 660px;gap:0;min-height:calc(100vh - 70px)}
+.controls{padding:8px 24px 60px;border-right:1px solid var(--line);overflow:auto}
+.preview{position:sticky;top:70px;height:calc(100vh - 70px);background:#efeeed}
+.preview iframe{width:100%;height:100%;border:0;background:#fff}
+h2{font:400 21px 'DM Serif Display',Georgia,serif;margin:26px 0 6px}
+h3{font-size:11.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--deep);margin:0}
+.note{color:var(--muted);font-size:12.5px;margin:0 0 8px}
+.sources{background:var(--panel);border-left:4px solid var(--cyan);padding:10px 14px;margin-top:14px;font-size:13px}
+.sources div{margin:2px 0}.sources .bad{color:var(--red)}
+.cat{border-left:4px solid var(--c);background:var(--bg2);padding:10px 14px 6px;margin-bottom:10px}
+.cat-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.count{font-size:12px;color:var(--muted)}
+.item{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
+.item:first-of-type{border-top:0}
+.item input{margin-top:3px;width:16px;height:16px;cursor:pointer}
+.item.off .t{color:#9a9592;text-decoration:line-through}
+.t a{color:inherit;text-decoration:underline;text-decoration-color:var(--cyan)}
+.meta{font-size:12px;color:var(--muted)}
+.badge{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:9px;background:#fff;border:1px solid #d6d1ce;margin-right:4px}
+.t1{border-color:#0088b0;color:#006a8c;font-weight:600}.t2{border-color:#7ea5cb;color:#006a8c}
+details.alts summary{font-size:12px;color:var(--deep);cursor:pointer;padding:4px 0}
+.box{background:var(--panel);border-left:4px solid var(--cyan);padding:10px 14px;margin-bottom:8px}
+.mrow{display:grid;grid-template-columns:120px 150px 1fr 1fr;gap:6px;align-items:end}
+label{display:block;font-size:11.5px;color:var(--muted)}
+input[type=text],input[type=date],input[type=url],select,textarea{width:100%;padding:5px 7px;border:1px solid #cfcac7;border-radius:4px;font:inherit;font-size:13.5px;color:inherit;background:#fff}
+textarea{min-height:44px;resize:vertical}
+button{font:inherit;border:1px solid var(--deep);background:#fff;color:var(--deep);padding:6px 13px;border-radius:4px;cursor:pointer}
+button.primary{background:var(--deep);color:#fff;font-weight:600}
+button.small{padding:2px 8px;font-size:12.5px}
+button:disabled{opacity:.5;cursor:default}
+details.edit>summary{cursor:pointer;color:var(--deep);font-size:13px;margin:6px 0}
+.row{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}.row>div{flex:1;min-width:120px}
+#result{display:none}
+#result .box{border-color:#86b592}
+.warn{color:var(--red)}
+.empty{color:var(--muted);font-size:12.5px;padding:4px 0}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}.preview{position:static;height:900px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PARC newsletter</h1>
+  <div class="issue"><label for="issue">Issue</label><input type="date" id="issue" style="width:150px"><button class="small" onclick="rebuild()">Rebuild</button></div>
+  <div class="actions"><span id="status">Building…</span><button class="primary" id="genBtn" onclick="generate()" disabled>Create HTML</button></div>
+</header>
+<div class="layout">
+<div class="controls">
+  <div class="sources" id="sources"></div>
+  <div id="result"></div>
+
+  <h2>Editorial selection</h2>
+  <p class="note">Top papers per category from the digest database, already included. Untick anything of low interest. Alternates are optional.</p>
+  <div id="cats"></div>
+
+  <h2>Publications by PARC members</h2>
+  <p class="note">New on the PARC website in the last 30 days. Untick to leave one out.</p>
+  <div id="pubs"></div>
+
+  <h2>Meetings</h2>
+  <p class="note">From the PARC calendar. Journal Club is the second Thursday of the month.</p>
+  <div id="meetings"></div>
+
+  <details class="edit"><summary>News items</summary><div id="news"></div><button class="small" onclick="addNews()">+ Add news item</button></details>
+  <details class="edit"><summary>Conference deadlines</summary><p class="note">Leave empty for "No conference deadlines in the next 30 days."</p><div id="confs"></div><button class="small" onclick="addConf()">+ Add deadline</button></details>
+</div>
+<div class="preview"><iframe id="pv" title="Newsletter preview"></iframe></div>
+</div>
+<script>
+let B = null, timer = null;
+const COLORS = {polysubstance:['#f2eff8','#9a8cc0'],opioids:['#eaf1f8','#7ea5cb'],stimulants:['#fcf0e7','#dea06a'],depressants:['#ebf4ee','#86b592'],psychedelics:['#f7edf5','#bf8cb8'],cannabinoids:['#f0f4e6','#a3b872'],nicotine:['#f6f1e9','#b9a47c'],designer:['#e8f4f4','#78b6b6']};
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const safeTitle = s => esc(s).replace(/&lt;(\/?)(i|sup|sub|b)&gt;/g,'<$1$2>');
+const status = t => $('status').textContent = t;
+async function post(path){ const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({build:B})}); return r; }
+function changed(){ clearTimeout(timer); timer = setTimeout(refreshPreview, 350); }
+async function refreshPreview(){ try{ const r = await post('/api/preview'); $('pv').srcdoc = await r.text(); }catch(e){ status('Preview failed: '+e.message); } }
+
+function itemHTML(it, idx, key){
+  const tcls = it.tier===1?'t1':it.tier===2?'t2':'';
+  return `<div class="item ${it.included?'':'off'}"><input type="checkbox" data-k="${key}" data-i="${idx}" ${it.included?'checked':''}>
+    <div class="t"><a href="${esc(it.url)}" target="_blank" rel="noopener">${safeTitle(it.title)}</a>
+    <div class="meta"><span class="badge ${tcls}">${esc(it.tier_label)}</span>${esc(it.first_last)} et al., <i>${esc(it.journal_iso)}</i> · PMID ${it.pmid}</div></div></div>`;
+}
+function renderCats(){
+  const box = $('cats'); box.innerHTML = '';
+  B.candidates.categories.forEach(c=>{
+    const [bg,ac] = COLORS[c.key]; const d = document.createElement('div'); d.className='cat'; d.style.setProperty('--bg2',bg); d.style.setProperty('--c',ac);
+    const main = c.items.map((it,i)=>[it,i]).filter(([it])=>it.proposed), alts = c.items.map((it,i)=>[it,i]).filter(([it])=>!it.proposed);
+    const n = c.items.filter(x=>x.included).length;
+    let h = `<div class="cat-head"><h3>${c.name}</h3><span class="count">${n} included</span></div>`;
+    h += main.length ? main.map(([it,i])=>itemHTML(it,i,c.key)).join('') : `<div class="empty">No paper met the bar this period.</div>`;
+    if(alts.length) h += `<details class="alts"><summary>${alts.length} alternate${alts.length>1?'s':''}</summary>${alts.map(([it,i])=>itemHTML(it,i,c.key)).join('')}</details>`;
+    d.innerHTML = h; box.appendChild(d);
+  });
+  box.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
+    const c = B.candidates.categories.find(x=>x.key===cb.dataset.k); c.items[+cb.dataset.i].included = cb.checked;
+    const open = [...box.querySelectorAll('details.alts')].map(d=>d.open); renderCats();
+    [...box.querySelectorAll('details.alts')].forEach((d,i)=>d.open=open[i]||false); changed();
+  });
+}
+function renderPubs(){
+  const box = $('pubs');
+  if(!B.publications.length){ box.innerHTML = '<div class="empty">Nothing new on the website in this period. The newsletter will say so.</div>'; return; }
+  box.innerHTML = '<div class="box">'+B.publications.map((p,i)=>`<div class="item ${p.included?'':'off'}"><input type="checkbox" data-i="${i}" ${p.included?'checked':''}>
+    <div class="t"><a href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">${safeTitle(p.title)}</a><div class="meta">${esc(p.authors.split(', ')[0])} et al., <i>${esc(p.journal)}</i>, ${esc(p.month)} · PMID ${esc(p.pmid)} · added to site ${esc(p.added)}</div></div></div>`).join('')+'</div>';
+  box.querySelectorAll('input').forEach(cb=>cb.onchange=()=>{ B.publications[+cb.dataset.i].included = cb.checked; renderPubs(); changed(); });
+}
+function inp(label, val, set, type='text'){ const id='i'+Math.random().toString(36).slice(2); setTimeout(()=>{const e=$(id); if(e) e.oninput=ev=>{set(ev.target.value); changed();};}); return `<div><label for="${id}">${label}</label><input type="${type}" id="${id}" value="${esc(val)}"></div>`; }
+function renderMeetings(){
+  B.meeting_overrides = B.meeting_overrides || [{},{},{}];
+  const box = $('meetings'); box.innerHTML = '';
+  B.meetings.forEach((m,i)=>{
+    const ov = B.meeting_overrides[i] = B.meeting_overrides[i] || {};
+    const set = k => v => { m[k]=v; ov[k]=v; };
+    const d = document.createElement('div'); d.className='box';
+    d.innerHTML = `<h3>PARC Meeting ${i+1}</h3><div class="mrow">${inp('Date',m.date,set('date'),'date')}
+      <div><label>Format</label><select id="f${i}"><option value="">TO CONFIRM</option><option value="pi">PI presentation</option><option value="trainee">Trainee + discussion</option></select></div>
+      ${inp('Speaker',m.speaker,set('speaker'))}${inp('Title',m.title,set('title'))}</div>`;
+    box.appendChild(d); $('f'+i).value = m.format||''; $('f'+i).onchange = e=>{ set('format')(e.target.value); changed(); };
+  });
+  const d = document.createElement('div'); d.className='box';
+  d.innerHTML = `<div class="row">${inp('Steering Committee (11:30 to 12:00)',B.steering_date,v=>B.steering_date=v,'date')}${inp('Journal Club (4 to 5 pm)',B.journal_club_date,v=>B.journal_club_date=v,'date')}</div>`;
+  box.appendChild(d);
+}
+function renderNews(){
+  const box = $('news'); box.innerHTML = '';
+  B.news.forEach((n,i)=>{
+    const d = document.createElement('div'); d.className='box';
+    d.innerHTML = `<div class="row"><div style="flex:0 0 auto;min-width:0"><label>Include</label><input type="checkbox" id="ni${i}" ${n.include?'checked':''}></div>${inp('Lead-in (optional)',n.lead,v=>n.lead=v)}${inp('Hide after',n.until,v=>n.until=v,'date')}</div>
+      <div><label>Text</label><textarea id="nt${i}">${esc(n.text)}</textarea></div>
+      <div class="row">${inp('Link text',n.link_label,v=>n.link_label=v)}${inp('Link URL',n.url,v=>n.url=v,'url')}<div style="flex:0 0 auto;min-width:0"><button class="small" id="nd${i}">Remove</button></div></div>`;
+    box.appendChild(d);
+    $('ni'+i).onchange=e=>{n.include=e.target.checked;changed();}; $('nt'+i).oninput=e=>{n.text=e.target.value;changed();};
+    $('nd'+i).onclick=()=>{B.news.splice(i,1);renderNews();changed();};
+  });
+}
+function addNews(){ B.news.push({include:true,lead:'',text:'',link_label:'',url:'',until:''}); renderNews(); }
+function renderConfs(){
+  const box = $('confs'); box.innerHTML = '';
+  B.conferences.forEach((c,i)=>{
+    const d = document.createElement('div'); d.className='row';
+    d.innerHTML = inp('Conference',c.name,v=>c.name=v)+inp('Website',c.url,v=>c.url=v,'url')+inp('Deadline type',c.type,v=>c.type=v)+inp('Date',c.date,v=>c.date=v,'date')+`<div style="flex:0 0 auto;min-width:0"><button class="small" id="cd${i}">Remove</button></div>`;
+    box.appendChild(d); $('cd'+i).onclick=()=>{B.conferences.splice(i,1);renderConfs();changed();};
+  });
+}
+function addConf(){ B.conferences.push({name:'',url:'',type:'Abstract submission deadline',date:''}); renderConfs(); }
+
+async function rebuild(){
+  $('genBtn').disabled = true; status('Reading the PARC calendar, website and database…'); $('result').style.display='none';
+  try{
+    const q = $('issue').value ? '?issue='+$('issue').value : '';
+    const r = await fetch('/api/build'+q); B = await r.json(); if(B.error) throw new Error(B.error);
+    $('issue').value = B.issue_date;
+    $('sources').innerHTML = Object.entries(B.sources).map(([k,v])=>`<div class="${/Could not/.test(v)?'bad':''}"><b>${k[0].toUpperCase()+k.slice(1)}:</b> ${esc(v)}</div>`).join('')
+      + (B.notes||[]).map(n=>`<div class="bad">${esc(n)}</div>`).join('');
+    renderCats(); renderPubs(); renderMeetings(); renderNews(); renderConfs();
+    await refreshPreview(); status('Ready'); $('genBtn').disabled = false;
+  }catch(e){ status('Build failed: '+e.message); }
+}
+async function generate(){
+  $('genBtn').disabled = true; status('Creating HTML…');
+  try{
+    const r = await (await post('/api/generate')).json(); if(r.error) throw new Error(r.error);
+    $('result').style.display='block';
+    $('result').innerHTML = `<h2>Created</h2><div class="box"><div><b>Paste into Emma:</b> ${esc(r.paste_ready)} <button class="small" id="copyBtn">Copy HTML</button></div>
+      <div><b>Preview:</b> <a href="/files/${encodeURIComponent(r.preview)}" target="_blank">${esc(r.preview)}</a></div>
+      <div class="note">Saved in ${esc(r.folder)}. Earlier versions are kept.</div>
+      ${(r.problems||[]).length?'<ul class="warn">'+r.problems.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div>`;
+    $('copyBtn').onclick = async()=>{ try{ await navigator.clipboard.writeText(r.html); status('HTML copied to clipboard'); }catch(e){ status('Copy failed; open the file instead'); } };
+    status('Created '+r.paste_ready); $('result').scrollIntoView({behavior:'smooth'});
+  }catch(e){ status('Failed: '+e.message); }
+  $('genBtn').disabled = false;
+}
+rebuild();
+</script>
+</body>
+</html>

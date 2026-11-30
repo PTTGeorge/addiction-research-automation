@@ -1,0 +1,20 @@
+{
+  "_comment": "Reference copy of verified journal handles. The live lookup is in handles.py. Edit handles.py to add/correct entries — this file is for documentation only.",
+  "Nature Neuroscience": {"x": "@NatureNeuro"},
+  "Neuron": {"x": "@NeuronCellPress"},
+  "Cell": {"x": "@CellCellPress"},
+  "Science": {"x": "@ScienceMagazine", "bluesky": "@science.org"},
+  "Nature Communications": {"x": "@NatureComms"},
+  "PLOS ONE": {"x": "@PLOSONE"},
+  "eLife": {"x": "@eLife", "bluesky": "@elifesciences.org"},
+  "JAMA": {"x": "@JAMA_current"},
+  "JAMA Psychiatry": {"x": "@JAMAPsychiatry"},
+  "The Lancet Psychiatry": {"x": "@LancetPsych"},
+  "Biological Psychiatry": {"x": "@BiolPsychiatry"},
+  "Neuropsychopharmacology": {"x": "@NPPjournals"},
+  "Molecular Psychiatry": {"x": "@MolPsychiatry"},
+  "Science Advances": {"x": "@ScienceAdvances"},
+  "Nature Human Behaviour": {"x": "@NatureHumBehav"},
+  "Journal of Neuroscience": {"x": "@JNeurosci"},
+  "Addiction Biology": {"x": "@AddictionBiol"}
+}
